@@ -1,18 +1,14 @@
 @startuml
 left to right direction
 
-interface "IApi" as IApi
-interface "IPaymentCallback" as IPaymentCallback
+component "Backend" as Backend {
+  portin "HTTP" as pHttp
+  portin "callback in" as pCb
+  portout "до Payment API" as pPay
+  portout "до Nova Poshta API" as pNp
+  portout "SQL" as pSql
 
-component "Backend" {
   component "Backend API" as API
-
-  interface "ICatalogService" as ICatalog
-  interface "IAuthService" as IAuth
-  interface "ICartService" as ICart
-  interface "IOrderService" as IOrder
-  interface "IPaymentService" as IPayment
-  interface "IDeliveryService" as IDelivery
 
   component "CatalogService" as CatalogService
   component "AuthService" as AuthService
@@ -20,13 +16,6 @@ component "Backend" {
   component "OrderService" as OrderService
   component "PaymentService" as PaymentService
   component "DeliveryService" as DeliveryService
-
-  interface "IProductRepository" as IProductRepo
-  interface "ICustomerRepository" as ICustomerRepo
-  interface "ICartRepository" as ICartRepo
-  interface "IOrderRepository" as IOrderRepo
-  interface "IPaymentRepository" as IPaymentRepo
-  interface "IDeliveryRepository" as IDeliveryRepo
 
   component "ProductRepository" as ProductRepository
   component "CustomerRepository" as CustomerRepository
@@ -36,54 +25,38 @@ component "Backend" {
   component "DeliveryRepository" as DeliveryRepository
 }
 
-interface "SQL" as ISQL
-interface "IPaymentGateway" as IGateway
-interface "INovaPoshta" as INP
+' --- входи ---
+pHttp --> API
+pCb --> API
 
-note top of IApi : споживачі зовнішніх\nінтерфейсів — на оглядовій діаграмі
+' --- API -> сервіси (через їхні інтерфейси) ---
+API ..> CatalogService : ICatalogService
+API ..> AuthService : IAuthService
+API ..> CartService : ICartService
+API ..> OrderService : IOrderService
+API ..> PaymentService : IPaymentService
+API ..> DeliveryService : IDeliveryService
 
-IApi -- API
-IPaymentCallback -- API
+' --- сервіси -> репозиторії ---
+CatalogService ..> ProductRepository
+AuthService ..> CustomerRepository
+CartService ..> CartRepository
+OrderService ..> CartRepository
+OrderService ..> ProductRepository
+OrderService ..> OrderRepository
+OrderService ..> DeliveryService : IDeliveryService
+PaymentService ..> PaymentRepository
+PaymentService ..> OrderRepository
+DeliveryService ..> DeliveryRepository
+DeliveryService ..> OrderRepository
 
-API ..> ICatalog
-API ..> IAuth
-API ..> ICart
-API ..> IOrder
-API ..> IPayment
-API ..> IDelivery
-
-ICatalog -- CatalogService
-IAuth -- AuthService
-ICart -- CartService
-IOrder -- OrderService
-IPayment -- PaymentService
-IDelivery -- DeliveryService
-
-CatalogService ..> IProductRepo
-AuthService ..> ICustomerRepo
-CartService ..> ICartRepo
-OrderService ..> ICartRepo
-OrderService ..> IProductRepo
-OrderService ..> IOrderRepo
-OrderService ..> IDelivery
-PaymentService ..> IPaymentRepo
-PaymentService ..> IOrderRepo
-PaymentService ..> IGateway
-DeliveryService ..> IDeliveryRepo
-DeliveryService ..> IOrderRepo
-DeliveryService ..> INP
-
-IProductRepo -- ProductRepository
-ICustomerRepo -- CustomerRepository
-ICartRepo -- CartRepository
-IOrderRepo -- OrderRepository
-IPaymentRepo -- PaymentRepository
-IDeliveryRepo -- DeliveryRepository
-
-ProductRepository ..> ISQL
-CustomerRepository ..> ISQL
-CartRepository ..> ISQL
-OrderRepository ..> ISQL
-PaymentRepository ..> ISQL
-DeliveryRepository ..> ISQL
+' --- виходи ---
+PaymentService ..> pPay
+DeliveryService ..> pNp
+ProductRepository ..> pSql
+CustomerRepository ..> pSql
+CartRepository ..> pSql
+OrderRepository ..> pSql
+PaymentRepository ..> pSql
+DeliveryRepository ..> pSql
 @enduml

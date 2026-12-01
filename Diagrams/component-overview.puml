@@ -4,10 +4,15 @@ top to bottom direction
 rectangle "Онлайн-магазин техніки" {
   component "WebUI" as WebUI
   interface "IApi" as IApi
-  component "Backend" as Backend
   interface "IPaymentCallback" as IPaymentCallback
-  interface "SQL" as ISQL
-  component "База даних" as DB
+  component "Backend" as Backend {
+    portin "HTTP" as pHttp
+    portin "callback in" as pCb
+    portout "до Payment API" as pPay
+    portout "до Nova Poshta API" as pNp
+    portout "SQL" as pSql
+  }
+  database "База даних" as DB
 }
 
 component "Payment API" as PayAPI <<зовнішня система>>
@@ -17,16 +22,20 @@ interface "INovaPoshta" as INP
 component "Хмарне сховище" as Cloud <<зовнішня система>>
 interface "ICloudStorage" as ICloud
 
-WebUI .down.> IApi
-Backend -up- IApi
-Backend -right- IPaymentCallback
-PayAPI .left.> IPaymentCallback
-PayAPI -down- IGateway
-Backend .right.> IGateway
-NPAPI -up- INP
-Backend .right.> INP
-Backend .down.> ISQL
-DB -up- ISQL
-DB .right.> ICloud
-Cloud -left- ICloud
+WebUI ..> IApi
+IApi -- pHttp
+
+PayAPI ..> IPaymentCallback
+IPaymentCallback -- pCb
+
+pPay ..> IGateway
+IGateway -- PayAPI
+
+pNp ..> INP
+INP -- NPAPI
+
+pSql ..> DB : SQL
+
+DB ..> ICloud
+ICloud -- Cloud
 @enduml

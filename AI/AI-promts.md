@@ -721,3 +721,113 @@ Cloud -- ICloud
 | Репозиторії (6) → SQL | ER модель |
 | База даних → ICloudStorage | NFR-01 |
 | Payment API → IPaymentCallback | UC-06; Req-02 |
+
+## 13. Аудит
+**Промт**
+> ось відгук ai check по 5 завданню, вставляю його нижче. виправ по ньому обидві компонентні діаграми: прибери зайві лолліпопи, додай порти в backend і зроби бд як database. трасування і spec поки не чіпай, зроби тільки діаграми
+
+**Відповідь від AI**
+@startuml
+top to bottom direction
+
+rectangle "Онлайн-магазин техніки" {
+component "WebUI" as WebUI
+interface "IApi" as IApi
+interface "IPaymentCallback" as IPaymentCallback
+component "Backend" as Backend {
+portin "HTTP" as pHttp
+portin "callback in" as pCb
+portout "до Payment API" as pPay
+portout "до Nova Poshta API" as pNp
+portout "SQL" as pSql
+}
+database "База даних" as DB
+}
+
+component "Payment API" as PayAPI <<зовнішня система>>
+interface "IPaymentGateway" as IGateway
+component "Nova Poshta API" as NPAPI <<зовнішня система>>
+interface "INovaPoshta" as INP
+component "Хмарне сховище" as Cloud <<зовнішня система>>
+interface "ICloudStorage" as ICloud
+
+WebUI ..> IApi
+IApi -- pHttp
+
+PayAPI ..> IPaymentCallback
+IPaymentCallback -- pCb
+
+pPay ..> IGateway
+IGateway -- PayAPI
+
+pNp ..> INP
+INP -- NPAPI
+
+pSql ..> DB : SQL
+
+DB ..> ICloud
+ICloud -- Cloud
+@enduml
+
+@startuml
+left to right direction
+
+component "Backend" as Backend {
+portin "HTTP" as pHttp
+portin "callback in" as pCb
+portout "до Payment API" as pPay
+portout "до Nova Poshta API" as pNp
+portout "SQL" as pSql
+
+component "Backend API" as API
+
+component "CatalogService" as CatalogService
+component "AuthService" as AuthService
+component "CartService" as CartService
+component "OrderService" as OrderService
+component "PaymentService" as PaymentService
+component "DeliveryService" as DeliveryService
+
+component "ProductRepository" as ProductRepository
+component "CustomerRepository" as CustomerRepository
+component "CartRepository" as CartRepository
+component "OrderRepository" as OrderRepository
+component "PaymentRepository" as PaymentRepository
+component "DeliveryRepository" as DeliveryRepository
+}
+
+' --- входи ---
+pHttp --> API
+pCb --> API
+
+' --- API -> сервіси (через їхні інтерфейси) ---
+API ..> CatalogService : ICatalogService
+API ..> AuthService : IAuthService
+API ..> CartService : ICartService
+API ..> OrderService : IOrderService
+API ..> PaymentService : IPaymentService
+API ..> DeliveryService : IDeliveryService
+
+' --- сервіси -> репозиторії ---
+CatalogService ..> ProductRepository
+AuthService ..> CustomerRepository
+CartService ..> CartRepository
+OrderService ..> CartRepository
+OrderService ..> ProductRepository
+OrderService ..> OrderRepository
+OrderService ..> DeliveryService : IDeliveryService
+PaymentService ..> PaymentRepository
+PaymentService ..> OrderRepository
+DeliveryService ..> DeliveryRepository
+DeliveryService ..> OrderRepository
+
+' --- виходи ---
+PaymentService ..> pPay
+DeliveryService ..> pNp
+ProductRepository ..> pSql
+CustomerRepository ..> pSql
+CartRepository ..> pSql
+OrderRepository ..> pSql
+PaymentRepository ..> pSql
+DeliveryRepository ..> pSql
+@enduml

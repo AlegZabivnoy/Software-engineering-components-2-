@@ -208,7 +208,7 @@ IF Nova Poshta API повертає помилку або не відповід�
 | US-02, сценарій 2: служба недоступна | [Нова Пошта] → запит → [ні] → «тимчасово недоступний, повторити спробу?» → [так] новий запит / [ні] назад до вибору доставки |
 
 ## Архітектура: компоненти та інтерфейси (Завдання 5)
-Діаграми — оглядова `Diagrams/component-overview.puml` (рендер — `Diagrams/overview-render.png`) і зум у Backend `Diagrams/component-backend.puml` (рендер — `Diagrams/backend-render.png`).
+Діаграми — оглядова `Diagrams/component-overview.puml` (рендер — `Diagrams/component-overview-render.png`) і зум у Backend `Diagrams/component-backend.puml` (рендер — `Diagrams/component-backend-render.png`).
 
 **Межа системи:** «Онлайн-магазин техніки» — усе всередині прямокутника. Зовні лишаються Payment API, Nova Poshta API і хмарне сховище, вони взаємодіють із системою лише через інтерфейси
 
