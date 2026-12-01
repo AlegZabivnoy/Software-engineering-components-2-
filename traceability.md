@@ -49,31 +49,28 @@
 | Хмарне сховище     | — | NFR-01                                             | — | — |
 
 ### Залежність → джерело
-| Звідки → Куди (інтерфейс)             | Джерело |
-|---------------------------------------|---|
-| WebUI → IApi                          | sequence: `WebUI` викликає систему; усі UC клієнта |
-| Backend API → ICatalogService         | UC-01, UC-02, UC-10 |
-| Backend API → IAuthService               | Req-07, Req-09, Req-11 |
-| Backend API → ICartService               | UC-13; Req-14 |
-| Backend API → IOrderService              | sequence: `createOrder`; UC-07, UC-08 |
-| Backend API → IPaymentService            | UC-06; Req-02 |
-| Backend API → IDeliveryService           | sequence: `getBranches`; Req-05 |
-| CatalogService → IProductRepository   | Req-12, Req-13 |
-| AuthService → ICustomerRepository     | Req-07…Req-10 |
-| CartService → ICartRepository         | Req-14 |
-| OrderService → ICartRepository        | sequence: `getCartItems`, `clearCart` |
-| OrderService → IProductRepository     | sequence: `getProductForUpdate`, `decreaseStock`; Req-03 |
-| OrderService → IOrderRepository       | sequence: `saveOrder`; Req-03 |
-| OrderService → IDeliveryService       | sequence: `saveDelivery` |
-| PaymentService → IPaymentRepository   | PAYMENT; UC-06 |
-| PaymentService → IOrderRepository     | Req-02 (статус замовлення) |
-| PaymentService → IPaymentGateway      | UC-06; актор Payment API |
-| DeliveryService → IDeliveryRepository | DELIVERY; Req-15 (`Delivery.ttn`) |
-| DeliveryService → IOrderRepository    | Req-15 (статус «відправлене») |
-| DeliveryService → INovaPoshta         | sequence: `getBranches`; Req-05, Req-15, Req-16 |
-| Репозиторії (6) → SQL                 | ER модель |
-| База даних → ICloudStorage            | NFR-01 |
-| Payment API → IPaymentCallback        | UC-06; Req-02 |
-| Backend → IPaymentGateway             | узагальнює `PaymentService → IPaymentGateway` |
-| Backend → INovaPoshta                 | узагальнює `DeliveryService → INovaPoshta` |
-| Backend → SQL                         | узагальнює `Репозиторії (6) → SQL` |
+| Звідки → Куди | Джерело |
+|---|---|
+| WebUI → IApi (порт HTTP) | sequence: `getBranches`, `createOrder` (WebUI → Backend API) |
+| Payment API → IPaymentCallback (порт callback in) | UC-06; Req-02 |
+| Backend API → CatalogService (`ICatalogService`) | UC-01, UC-02, UC-10 |
+| Backend API → AuthService (`IAuthService`) | Req-07, Req-09, Req-11 |
+| Backend API → CartService (`ICartService`) | UC-13; Req-14 |
+| Backend API → OrderService (`IOrderService`) | sequence: `createOrder`; UC-07, UC-08 |
+| Backend API → PaymentService (`IPaymentService`) | UC-06; Req-02 |
+| Backend API → DeliveryService (`IDeliveryService`) | sequence: `getBranches`; Req-05 |
+| CatalogService → ProductRepository | Req-12, Req-13 |
+| AuthService → CustomerRepository | Req-07…Req-10 |
+| CartService → CartRepository | Req-14 |
+| OrderService → CartRepository | sequence: `getCartItems`, `clearCart` |
+| OrderService → ProductRepository | sequence: `getProductForUpdate`, `decreaseStock`; Req-03 |
+| OrderService → OrderRepository | sequence: `saveOrder`; Req-03 |
+| OrderService → DeliveryService (`IDeliveryService`) | sequence: `saveDelivery` |
+| PaymentService → PaymentRepository | PAYMENT; UC-06 |
+| PaymentService → OrderRepository | Req-02 (статус замовлення) |
+| PaymentService → IPaymentGateway (порт до Payment API) | UC-06; актор Payment API |
+| DeliveryService → DeliveryRepository | DELIVERY; Req-15 (`Delivery.ttn`) |
+| DeliveryService → OrderRepository | Req-15 (статус «відправлене») |
+| DeliveryService → INovaPoshta (порт до Nova Poshta API) | sequence: `getBranches`; Req-05, Req-15, Req-16 |
+| Репозиторії (6) → База даних (порт SQL) | ER модель |
+| База даних → ICloudStorage | NFR-01 |

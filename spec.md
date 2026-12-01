@@ -210,29 +210,45 @@ IF Nova Poshta API повертає помилку або не відповід�
 ## Архітектура: компоненти та інтерфейси (Завдання 5)
 Діаграми — оглядова `Diagrams/component-overview.puml` (рендер — `Diagrams/component-overview-render.png`) і зум у Backend `Diagrams/component-backend.puml` (рендер — `Diagrams/component-backend-render.png`).
 
-**Межа системи:** «Онлайн-магазин техніки» — усе всередині прямокутника. Зовні лишаються Payment API, Nova Poshta API і хмарне сховище, вони взаємодіють із системою лише через інтерфейси
+**Межа системи:** «Онлайн-магазин техніки» - усе всередині прямокутника. Зовні лишаються Payment API, Nova Poshta API і хмарне сховище, вони взаємодіють із системою лише через інтерфейси
 
 **Модулі:**
-* UI — `WebUI`: інтерфейс клієнта, гостя й менеджера
+* UI - `WebUI`: інтерфейс клієнта, гостя й менеджера
 * Backend — містить Backend API, сервіси та Data Access; на оглядовій діаграмі показаний одним компонентом
-* API/Backend — `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
+* API - Backend — `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
 * Сервіси — `CatalogService`, `AuthService`, `CartService`, `OrderService`, `PaymentService`, `DeliveryService`; кожен надає інтерфейс (`ICatalogService`, `IAuthService`, `ICartService`, `IOrderService`, `IPaymentService`, `IDeliveryService`)
 * Data Access — по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`
-* БД — `База даних` (інтерфейс `SQL`), щоденно копіюється в хмарне сховище (NFR-01)
+* БД - `База даних` (інтерфейс `SQL`), щоденно копіюється в хмарне сховище (NFR-01)
 
 **Зовнішні інтеграції:**
-* Payment API — приймає платіж (`IPaymentGateway`) і повертає результат (`IPaymentCallback`)
-* Nova Poshta API — відділення та реєстрація ТТН (`INovaPoshta`)
-* Хмарне сховище — резервні копії (`ICloudStorage`)\
+* Payment API - приймає платіж (`IPaymentGateway`) і повертає результат (`IPaymentCallback`)
+* Nova Poshta API - відділення та реєстрація ТТН (`INovaPoshta`)
+* Хмарне сховище - резервні копії (`ICloudStorage`)
 
-**Операції інтерфейсів:**
-* `IOrderService`: `createOrder(customerId, deliveryData)` (sequence), `cancelOrder(orderId)` (Req-03)
+**Операції інтерфейсів** (у дужках — джерело):
+
+Межі Backend:
+* `IApi` (порт HTTP) — запити WebUI; кожен передається операції сервісу нижче, напр. `getBranches(city)`, `createOrder(customerId, deliveryData)` (sequence)
+* `IPaymentCallback` (порт callback in): `paymentResult(orderId, transactionId, status)` (UC-06, Req-02)
+* `IPaymentGateway`: `createPayment(orderId, totalAmount)` → `transactionId` (UC-06, Req-02)
+* `INovaPoshta`: `getBranches(city)` (sequence; Req-05, Req-16), `createTtn(orderId, city, branchId)` → `ttn` (Req-15)
+* `ICloudStorage`: `uploadBackup(backupFile)` (NFR-01)
+
+Сервіси:
+* `ICatalogService`: `getProducts(categoryId, brandId)` (UC-01, UC-02), `suggest(query)` (Req-12), `search(query)` (Req-13)
+* `IAuthService`: `register(fullName, email, phone, password)` (Req-07, Req-08), `login(email, password)` (Req-09, Req-10), `checkAuth(sessionId)` (Req-11)
+* `ICartService`: `addToCart(customerId, productId)` (Req-14)
+* `IOrderService`: `createOrder(customerId, deliveryData)` (sequence), `cancelOrder(orderId)` (Req-03), `getOrders(customerId)` (UC-08)
+* `IPaymentService`: `pay(orderId)` (UC-06, Req-02), `handlePaymentResult(orderId, transactionId, status)` (Req-02)
 * `IDeliveryService`: `getBranches(city)`, `saveDelivery(orderId, city, branchId)` (sequence), `registerTtn(orderId)` (Req-15)
-* `IProductRepository`: `getProductForUpdate(productId)`, `decreaseStock(productId, quantity)` (sequence), `increaseStock(productId, quantity)` (Req-03)
-* `ICartRepository`: `getCartItems(customerId)`, `clearCart(customerId)` (sequence)
-* `IOrderRepository`: `saveOrder(...)` (sequence), `updateStatus(orderId, status)` (Req-03, Req-15)
-* `INovaPoshta`: `getBranches(city)` (sequence), реєстрація ТТН (Req-15)
-* операції інших інтерфейсів відповідають їхнім UC і вимогам 
+
+Репозиторії (сервіси залежать від них напряму, без окремих інтерфейсів):
+* `ProductRepository`: `getProductForUpdate(productId)`, `decreaseStock(productId, quantity)` (sequence), `increaseStock(productId, quantity)` (Req-03), `findByName(query)` (Req-12, Req-13)
+* `CartRepository`: `getCartItems(customerId)`, `clearCart(customerId)` (sequence), `addItem(customerId, productId)` (Req-14)
+* `OrderRepository`: `saveOrder(customerId, items, totalAmount, deliveryMethod, status)` (sequence), `updateStatus(orderId, status)` (Req-02, Req-03, Req-15), `getByCustomer(customerId)` (UC-08)
+* `CustomerRepository`: `save(customer)` (Req-07), `findByEmail(email)` (Req-08, Req-09)
+* `PaymentRepository`: `save(payment)` (UC-06)
+* `DeliveryRepository`: `save(delivery)` (sequence `saveDelivery`), `setTtn(orderId, ttn)` (Req-15)
 
 ## Сутності та їхні атрибути 
 * **Customer (Покупець):**

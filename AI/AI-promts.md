@@ -831,3 +831,33 @@ OrderRepository ..> pSql
 PaymentRepository ..> pSql
 DeliveryRepository ..> pSql
 @enduml
+
+## 14. - редагуваня блоку Операції інтерфейсів
+**Промт**
+> у spec в блоці «Операції інтерфейсів» допиши операції для тих інтерфейсів, що назвав ai check: IApi, IPaymentCallback, IPaymentGateway, ICatalogService, IAuthService, ICartService, IPaymentService. saveOrder(...) розпиши параметрами як у sequence. в репозиторіїв інтерфейсів тепер нема, тому їхні операції запиши прямо на репозиторії
+
+**Відповідь від AI**
+**Операції інтерфейсів** (у дужках — джерело):
+
+Межі Backend:
+* `IApi` (порт HTTP) — запити WebUI; кожен передається операції сервісу нижче, напр. `getBranches(city)`, `createOrder(customerId, deliveryData)` (sequence)
+* `IPaymentCallback` (порт callback in): `paymentResult(orderId, transactionId, status)` (UC-06, Req-02)
+* `IPaymentGateway`: `createPayment(orderId, totalAmount)` → `transactionId` (UC-06, Req-02)
+* `INovaPoshta`: `getBranches(city)` (sequence; Req-05, Req-16), `createTtn(orderId, city, branchId)` → `ttn` (Req-15)
+* `ICloudStorage`: `uploadBackup(backupFile)` (NFR-01)
+
+Сервіси:
+* `ICatalogService`: `getProducts(categoryId, brandId)` (UC-01, UC-02), `suggest(query)` (Req-12), `search(query)` (Req-13)
+* `IAuthService`: `register(fullName, email, phone, password)` (Req-07, Req-08), `login(email, password)` (Req-09, Req-10), `checkAuth(sessionId)` (Req-11)
+* `ICartService`: `addToCart(customerId, productId)` (Req-14)
+* `IOrderService`: `createOrder(customerId, deliveryData)` (sequence), `cancelOrder(orderId)` (Req-03), `getOrders(customerId)` (UC-08)
+* `IPaymentService`: `pay(orderId)` (UC-06, Req-02), `handlePaymentResult(orderId, transactionId, status)` (Req-02)
+* `IDeliveryService`: `getBranches(city)`, `saveDelivery(orderId, city, branchId)` (sequence), `registerTtn(orderId)` (Req-15)
+
+Репозиторії (сервіси залежать від них напряму, без окремих інтерфейсів):
+* `ProductRepository`: `getProductForUpdate(productId)`, `decreaseStock(productId, quantity)` (sequence), `increaseStock(productId, quantity)` (Req-03), `findByName(query)` (Req-12, Req-13)
+* `CartRepository`: `getCartItems(customerId)`, `clearCart(customerId)` (sequence), `addItem(customerId, productId)` (Req-14)
+* `OrderRepository`: `saveOrder(customerId, items, totalAmount, deliveryMethod, status)` (sequence), `updateStatus(orderId, status)` (Req-02, Req-03, Req-15), `getByCustomer(customerId)` (UC-08)
+* `CustomerRepository`: `save(customer)` (Req-07), `findByEmail(email)` (Req-08, Req-09)
+* `PaymentRepository`: `save(payment)` (UC-06)
+* `DeliveryRepository`: `save(delivery)` (sequence `saveDelivery`), `setTtn(orderId, ttn)` (Req-15)
