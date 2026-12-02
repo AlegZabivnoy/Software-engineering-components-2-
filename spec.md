@@ -215,9 +215,9 @@ IF Nova Poshta API повертає помилку або не відповід�
 **Модулі:**
 * UI - `WebUI`: інтерфейс клієнта, гостя й менеджера
 * Backend — містить Backend API, сервіси та Data Access; на оглядовій діаграмі показаний одним компонентом
-* API - Backend — `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
-* Сервіси — `CatalogService`, `AuthService`, `CartService`, `OrderService`, `PaymentService`, `DeliveryService`; кожен надає інтерфейс (`ICatalogService`, `IAuthService`, `ICartService`, `IOrderService`, `IPaymentService`, `IDeliveryService`)
-* Data Access — по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`, `ProductRepository` обслуговує весь каталог - PRODUCT, CATEGORY, BRAND
+* API - `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
+* Сервіси - `CatalogService`, `AuthService`, `CartService`, `OrderService`, `PaymentService`, `DeliveryService`; кожен надає інтерфейс (`ICatalogService`, `IAuthService`, `ICartService`, `IOrderService`, `IPaymentService`, `IDeliveryService`)
+* Data Access - по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`, `ProductRepository` обслуговує весь каталог - PRODUCT, CATEGORY, BRAND
 * БД - `База даних` (інтерфейс `SQL`), щоденно копіюється в хмарне сховище (NFR-01)
 
 **Зовнішні інтеграції:**
