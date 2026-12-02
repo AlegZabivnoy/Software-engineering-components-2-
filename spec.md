@@ -217,13 +217,20 @@ IF Nova Poshta API повертає помилку або не відповід�
 * Backend — містить Backend API, сервіси та Data Access; на оглядовій діаграмі показаний одним компонентом
 * API - Backend — `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
 * Сервіси — `CatalogService`, `AuthService`, `CartService`, `OrderService`, `PaymentService`, `DeliveryService`; кожен надає інтерфейс (`ICatalogService`, `IAuthService`, `ICartService`, `IOrderService`, `IPaymentService`, `IDeliveryService`)
-* Data Access — по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`
+* Data Access — по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`, `ProductRepository` обслуговує весь каталог - PRODUCT, CATEGORY, BRAND
 * БД - `База даних` (інтерфейс `SQL`), щоденно копіюється в хмарне сховище (NFR-01)
 
 **Зовнішні інтеграції:**
 * Payment API - приймає платіж (`IPaymentGateway`) і повертає результат (`IPaymentCallback`)
 * Nova Poshta API - відділення та реєстрація ТТН (`INovaPoshta`)
 * Хмарне сховище - резервні копії (`ICloudStorage`)
+
+**Переходи статусів замовлення:** статус змінюється лише через `OrderRepository.updateStatus`, і кожен перехід має одного власника:
+* нове → скасоване — `OrderService` (Req-03)
+* нове → сплачене — `PaymentService`, після `paymentResult` від Payment API (Req-02)
+* сплачене → відправлене — `DeliveryService`, після реєстрації ТТН (Req-15)
+
+Переходи не проведено через `IOrderService`, бо `OrderService` уже залежить від `DeliveryService` (`saveDelivery`), і це утворило б цикл залежностей
 
 **Операції інтерфейсів** (у дужках — джерело):
 

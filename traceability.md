@@ -38,7 +38,7 @@
 | PaymentService     | PAYMENT | UC-06; Req-02                                      | — | — |
 | DeliveryService    | DELIVERY | UC-05, UC-09, UC-14; Req-05, Req-15, Req-16        | `DeliveryService` | доріжка «Система (магазин)» |
 | CustomerRepository | CUSTOMER | UC-11, UC-12                                       | — | — |
-| ProductRepository  | PRODUCT | UC-04; Req-01, Req-04                              | `ProductRepository` | доріжка «Система (магазин)» |
+| ProductRepository  | PRODUCT, CATEGORY, BRAND | UC-01, UC-02, UC-04, UC-10; Req-01, Req-04, Req-12, Req-13 | `ProductRepository` | доріжка «Система (магазин)» |
 | CartRepository     | CART, CART_ITEM | UC-03, UC-13                                       | `CartRepository` | доріжка «Система (магазин)» |
 | OrderRepository    | ORDER, ORDER_ITEM | UC-03, UC-07, UC-08                                | `OrderRepository` | доріжка «Система (магазин)» |
 | PaymentRepository  | PAYMENT | UC-06                                              | — | — |
