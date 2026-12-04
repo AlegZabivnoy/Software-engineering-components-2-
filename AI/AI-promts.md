@@ -532,3 +532,332 @@ end
 | US-01, сценарій 2: недостатньо товару | товару достатньо [ні] → «Недостатня кількість товару» → кінець |
 | US-02, сценарій 1: вибір відділення | [Нова Пошта] → запит → [так] → «Обрати відділення» → далі як US-01/1 |
 | US-02, сценарій 2: служба недоступна | [Нова Пошта] → запит → [ні] → «тимчасово недоступний» → назад до вибору доставки |
+
+## 11. component.puml 
+**Промт**
+> зроби мені component діаграму в plantuml там мають бути ui, api, сервіси, data access і бд, плюс зовнішні системи які в мене є, покажи інтерфейси які кожен компонент дає і які йому треба, і межу системи,назви бери з моїх sequence діаграм
+
+**Відповідь від AI**
+@startuml
+top to bottom direction
+
+actor "Customer\n(Клієнт)" as Customer
+actor "Guest\n(Гість)" as Guest
+actor "Manager\n(Менеджер)" as Manager
+
+rectangle "Онлайн-магазин техніки" {
+
+package "UI" {
+[WebUI]
+}
+
+package "API / Backend" {
+[REST API]
+interface "IRestApi" as IRestApi
+interface "IPaymentCallback" as IPaymentCallback
+}
+
+package "Сервіси" {
+[CatalogService]
+[AuthService]
+[CartService]
+[OrderService]
+[PaymentService]
+[DeliveryService]
+interface "ICatalogService" as ICatalog
+interface "IAuthService" as IAuth
+interface "ICartService" as ICart
+interface "IOrderService" as IOrder
+interface "IPaymentService" as IPayment
+interface "IDeliveryService" as IDelivery
+}
+
+package "Data Access" {
+[CustomerRepository]
+[ProductRepository]
+[CartRepository]
+[OrderRepository]
+[PaymentRepository]
+[DeliveryRepository]
+interface "ICustomerRepository" as ICustomerRepo
+interface "IProductRepository" as IProductRepo
+interface "ICartRepository" as ICartRepo
+interface "IOrderRepository" as IOrderRepo
+interface "IPaymentRepository" as IPaymentRepo
+interface "IDeliveryRepository" as IDeliveryRepo
+}
+
+package "БД" {
+[База даних] as DB
+interface "SQL" as ISQL
+}
+}
+
+[Payment API] <<зовнішня система>> as PayAPI
+[Nova Poshta API] <<зовнішня система>> as NPAPI
+[Хмарне сховище] <<зовнішня система>> as Cloud
+interface "IPaymentGateway" as IGateway
+interface "INovaPoshta" as INP
+interface "ICloudStorage" as ICloud
+
+' --- актори ---
+Customer --> WebUI
+Guest --> WebUI
+Manager --> WebUI
+
+' --- UI -> API ---
+WebUI ..> IRestApi
+[REST API] -- IRestApi
+[REST API] -- IPaymentCallback
+
+' --- API -> сервіси ---
+[REST API] ..> ICatalog
+[REST API] ..> IAuth
+[REST API] ..> ICart
+[REST API] ..> IOrder
+[REST API] ..> IPayment
+[REST API] ..> IDelivery
+
+' --- провайдери сервісів ---
+CatalogService -- ICatalog
+AuthService -- IAuth
+CartService -- ICart
+OrderService -- IOrder
+PaymentService -- IPayment
+DeliveryService -- IDelivery
+
+' --- сервіси -> Data Access та інші сервіси ---
+CatalogService ..> IProductRepo
+AuthService ..> ICustomerRepo
+CartService ..> ICartRepo
+OrderService ..> ICartRepo
+OrderService ..> IProductRepo
+OrderService ..> IOrderRepo
+OrderService ..> IDelivery
+PaymentService ..> IPaymentRepo
+PaymentService ..> IOrderRepo
+PaymentService ..> IGateway
+DeliveryService ..> IDeliveryRepo
+DeliveryService ..> IOrderRepo
+DeliveryService ..> INP
+
+' --- провайдери репозиторіїв ---
+CustomerRepository -- ICustomerRepo
+ProductRepository -- IProductRepo
+CartRepository -- ICartRepo
+OrderRepository -- IOrderRepo
+PaymentRepository -- IPaymentRepo
+DeliveryRepository -- IDeliveryRepo
+
+' --- Data Access -> БД ---
+CustomerRepository ..> ISQL
+ProductRepository ..> ISQL
+CartRepository ..> ISQL
+OrderRepository ..> ISQL
+PaymentRepository ..> ISQL
+DeliveryRepository ..> ISQL
+DB -- ISQL
+DB ..> ICloud
+
+' --- зовнішні системи ---
+PayAPI -- IGateway
+PayAPI ..> IPaymentCallback
+NPAPI -- INP
+Cloud -- ICloud
+@enduml
+
+## 12. допис в traceability 
+**Промт**
+> допиши в traceability.md частину для 5 завдання треба щоб кожен компонент був привязаний до моїх попередніх моделей (сутності, вимоги, sequence, activity) і окремо кожна залежність між компонентами звідки вона взялась
+
+**Відповідь від AI**
+## Трасування компонентів (Завдання 5)
+
+### Компонент → попередні моделі
+| Компонент | Дані (сутності) | Вимоги / UC | Взаємодія (sequence) | Процес (activity) |
+|---|---|---|---|---|
+| WebUI | — | UC-01…UC-03, UC-05…UC-08, UC-10…UC-13 | `WebUI` | доріжка «Система (магазин)» |
+| REST API | — | Req-11 | — | — |
+| CatalogService | PRODUCT, CATEGORY, BRAND | UC-01, UC-02, UC-10; Req-12, Req-13 | — | — |
+| AuthService | CUSTOMER | UC-11, UC-12; Req-07…Req-11; NFR-02 | — | — |
+| CartService | CART, CART_ITEM | UC-13; Req-14 | — | — |
+| OrderService | ORDER, ORDER_ITEM | UC-03, UC-04, UC-07, UC-08; Req-01, Req-03, Req-04 | `OrderService` | доріжка «Система (магазин)» |
+| PaymentService | PAYMENT | UC-06; Req-02 | — | — |
+| DeliveryService | DELIVERY | UC-05, UC-09, UC-14; Req-05, Req-15, Req-16 | `DeliveryService` | доріжка «Система (магазин)» |
+| CustomerRepository | CUSTOMER | UC-11, UC-12 | — | — |
+| ProductRepository | PRODUCT | UC-04; Req-01, Req-04 | `ProductRepository` | доріжка «Система (магазин)» |
+| CartRepository | CART, CART_ITEM | UC-03, UC-13 | `CartRepository` | доріжка «Система (магазин)» |
+| OrderRepository | ORDER, ORDER_ITEM | UC-03, UC-07, UC-08 | `OrderRepository` | доріжка «Система (магазин)» |
+| PaymentRepository | PAYMENT | UC-06 | — | — |
+| DeliveryRepository | DELIVERY | UC-05, UC-09 | — | — |
+| База даних | усі сутності ER моделі | NFR-01 | — | — |
+| Payment API | PAYMENT (`provider`, `transaction_id`) | UC-06; Req-02 | — | — |
+| Nova Poshta API | DELIVERY (`branch_id`, `ttn`) | UC-05, UC-09; Req-05, Req-15, Req-16 | `Nova Poshta API` | доріжка «Nova Poshta API» |
+| Хмарне сховище | — | NFR-01 | — | — |
+
+### Залежність → джерело
+| Звідки → Куди (інтерфейс) | Джерело |
+|---|---|
+| WebUI → IRestApi | sequence: `WebUI` викликає систему; усі UC клієнта |
+| REST API → ICatalogService | UC-01, UC-02, UC-10 |
+| REST API → IAuthService | Req-07, Req-09, Req-11 |
+| REST API → ICartService | UC-13; Req-14 |
+| REST API → IOrderService | sequence: `createOrder`; UC-07, UC-08 |
+| REST API → IPaymentService | UC-06; Req-02 |
+| REST API → IDeliveryService | sequence: `getBranches`; Req-05 |
+| CatalogService → IProductRepository | Req-12, Req-13 |
+| AuthService → ICustomerRepository | Req-07…Req-10 |
+| CartService → ICartRepository | Req-14 |
+| OrderService → ICartRepository | sequence: `getCartItems`, `clearCart` |
+| OrderService → IProductRepository | sequence: `getProductForUpdate`, `decreaseStock`; Req-03 |
+| OrderService → IOrderRepository | sequence: `saveOrder`; Req-03 |
+| OrderService → IDeliveryService | sequence: `saveDelivery` |
+| PaymentService → IPaymentRepository | PAYMENT; UC-06 |
+| PaymentService → IOrderRepository | Req-02 (статус замовлення) |
+| PaymentService → IPaymentGateway | UC-06; актор Payment API |
+| DeliveryService → IDeliveryRepository | DELIVERY; Req-15 (`Delivery.ttn`) |
+| DeliveryService → IOrderRepository | Req-15 (статус «відправлене») |
+| DeliveryService → INovaPoshta | sequence: `getBranches`; Req-05, Req-15, Req-16 |
+| Репозиторії (6) → SQL | ER модель |
+| База даних → ICloudStorage | NFR-01 |
+| Payment API → IPaymentCallback | UC-06; Req-02 |
+
+## 13. Аудит
+**Промт**
+> ось відгук ai check по 5 завданню, вставляю його нижче. виправ по ньому обидві компонентні діаграми: прибери зайві лолліпопи, додай порти в backend і зроби бд як database. трасування і spec поки не чіпай, зроби тільки діаграми
+
+**Відповідь від AI**
+@startuml
+top to bottom direction
+
+rectangle "Онлайн-магазин техніки" {
+component "WebUI" as WebUI
+interface "IApi" as IApi
+interface "IPaymentCallback" as IPaymentCallback
+component "Backend" as Backend {
+portin "HTTP" as pHttp
+portin "callback in" as pCb
+portout "до Payment API" as pPay
+portout "до Nova Poshta API" as pNp
+portout "SQL" as pSql
+}
+database "База даних" as DB
+}
+
+component "Payment API" as PayAPI <<зовнішня система>>
+interface "IPaymentGateway" as IGateway
+component "Nova Poshta API" as NPAPI <<зовнішня система>>
+interface "INovaPoshta" as INP
+component "Хмарне сховище" as Cloud <<зовнішня система>>
+interface "ICloudStorage" as ICloud
+
+WebUI ..> IApi
+IApi -- pHttp
+
+PayAPI ..> IPaymentCallback
+IPaymentCallback -- pCb
+
+pPay ..> IGateway
+IGateway -- PayAPI
+
+pNp ..> INP
+INP -- NPAPI
+
+pSql ..> DB : SQL
+
+DB ..> ICloud
+ICloud -- Cloud
+@enduml
+
+@startuml
+left to right direction
+
+component "Backend" as Backend {
+portin "HTTP" as pHttp
+portin "callback in" as pCb
+portout "до Payment API" as pPay
+portout "до Nova Poshta API" as pNp
+portout "SQL" as pSql
+
+component "Backend API" as API
+
+component "CatalogService" as CatalogService
+component "AuthService" as AuthService
+component "CartService" as CartService
+component "OrderService" as OrderService
+component "PaymentService" as PaymentService
+component "DeliveryService" as DeliveryService
+
+component "ProductRepository" as ProductRepository
+component "CustomerRepository" as CustomerRepository
+component "CartRepository" as CartRepository
+component "OrderRepository" as OrderRepository
+component "PaymentRepository" as PaymentRepository
+component "DeliveryRepository" as DeliveryRepository
+}
+
+' --- входи ---
+pHttp --> API
+pCb --> API
+
+' --- API -> сервіси (через їхні інтерфейси) ---
+API ..> CatalogService : ICatalogService
+API ..> AuthService : IAuthService
+API ..> CartService : ICartService
+API ..> OrderService : IOrderService
+API ..> PaymentService : IPaymentService
+API ..> DeliveryService : IDeliveryService
+
+' --- сервіси -> репозиторії ---
+CatalogService ..> ProductRepository
+AuthService ..> CustomerRepository
+CartService ..> CartRepository
+OrderService ..> CartRepository
+OrderService ..> ProductRepository
+OrderService ..> OrderRepository
+OrderService ..> DeliveryService : IDeliveryService
+PaymentService ..> PaymentRepository
+PaymentService ..> OrderRepository
+DeliveryService ..> DeliveryRepository
+DeliveryService ..> OrderRepository
+
+' --- виходи ---
+PaymentService ..> pPay
+DeliveryService ..> pNp
+ProductRepository ..> pSql
+CustomerRepository ..> pSql
+CartRepository ..> pSql
+OrderRepository ..> pSql
+PaymentRepository ..> pSql
+DeliveryRepository ..> pSql
+@enduml
+
+## 14. - редагуваня блоку Операції інтерфейсів
+**Промт**
+> у spec в блоці «Операції інтерфейсів» допиши операції для тих інтерфейсів, що назвав ai check: IApi, IPaymentCallback, IPaymentGateway, ICatalogService, IAuthService, ICartService, IPaymentService. saveOrder(...) розпиши параметрами як у sequence. в репозиторіїв інтерфейсів тепер нема, тому їхні операції запиши прямо на репозиторії
+
+**Відповідь від AI**
+**Операції інтерфейсів** (у дужках — джерело):
+
+Межі Backend:
+* `IApi` (порт HTTP) — запити WebUI; кожен передається операції сервісу нижче, напр. `getBranches(city)`, `createOrder(customerId, deliveryData)` (sequence)
+* `IPaymentCallback` (порт callback in): `paymentResult(orderId, transactionId, status)` (UC-06, Req-02)
+* `IPaymentGateway`: `createPayment(orderId, totalAmount)` → `transactionId` (UC-06, Req-02)
+* `INovaPoshta`: `getBranches(city)` (sequence; Req-05, Req-16), `createTtn(orderId, city, branchId)` → `ttn` (Req-15)
+* `ICloudStorage`: `uploadBackup(backupFile)` (NFR-01)
+
+Сервіси:
+* `ICatalogService`: `getProducts(categoryId, brandId)` (UC-01, UC-02), `suggest(query)` (Req-12), `search(query)` (Req-13)
+* `IAuthService`: `register(fullName, email, phone, password)` (Req-07, Req-08), `login(email, password)` (Req-09, Req-10), `checkAuth(sessionId)` (Req-11)
+* `ICartService`: `addToCart(customerId, productId)` (Req-14)
+* `IOrderService`: `createOrder(customerId, deliveryData)` (sequence), `cancelOrder(orderId)` (Req-03), `getOrders(customerId)` (UC-08)
+* `IPaymentService`: `pay(orderId)` (UC-06, Req-02), `handlePaymentResult(orderId, transactionId, status)` (Req-02)
+* `IDeliveryService`: `getBranches(city)`, `saveDelivery(orderId, city, branchId)` (sequence), `registerTtn(orderId)` (Req-15)
+
+Репозиторії (сервіси залежать від них напряму, без окремих інтерфейсів):
+* `ProductRepository`: `getProductForUpdate(productId)`, `decreaseStock(productId, quantity)` (sequence), `increaseStock(productId, quantity)` (Req-03), `findByName(query)` (Req-12, Req-13)
+* `CartRepository`: `getCartItems(customerId)`, `clearCart(customerId)` (sequence), `addItem(customerId, productId)` (Req-14)
+* `OrderRepository`: `saveOrder(customerId, items, totalAmount, deliveryMethod, status)` (sequence), `updateStatus(orderId, status)` (Req-02, Req-03, Req-15), `getByCustomer(customerId)` (UC-08)
+* `CustomerRepository`: `save(customer)` (Req-07), `findByEmail(email)` (Req-08, Req-09)
+* `PaymentRepository`: `save(payment)` (UC-06)
+* `DeliveryRepository`: `save(delivery)` (sequence `saveDelivery`), `setTtn(orderId, ttn)` (Req-15)

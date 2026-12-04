@@ -1,0 +1,62 @@
+@startuml
+left to right direction
+
+component "Backend" as Backend {
+  portin "HTTP" as pHttp
+  portin "callback in" as pCb
+  portout "до Payment API" as pPay
+  portout "до Nova Poshta API" as pNp
+  portout "SQL" as pSql
+
+  component "Backend API" as API
+
+  component "CatalogService" as CatalogService
+  component "AuthService" as AuthService
+  component "CartService" as CartService
+  component "OrderService" as OrderService
+  component "PaymentService" as PaymentService
+  component "DeliveryService" as DeliveryService
+
+  component "ProductRepository" as ProductRepository
+  component "CustomerRepository" as CustomerRepository
+  component "CartRepository" as CartRepository
+  component "OrderRepository" as OrderRepository
+  component "PaymentRepository" as PaymentRepository
+  component "DeliveryRepository" as DeliveryRepository
+}
+
+' --- входи ---
+pHttp --> API
+pCb --> API
+
+' --- API -> сервіси (через їхні інтерфейси) ---
+API ..> CatalogService : ICatalogService
+API ..> AuthService : IAuthService
+API ..> CartService : ICartService
+API ..> OrderService : IOrderService
+API ..> PaymentService : IPaymentService
+API ..> DeliveryService : IDeliveryService
+
+' --- сервіси -> репозиторії ---
+CatalogService ..> ProductRepository
+AuthService ..> CustomerRepository
+CartService ..> CartRepository
+OrderService ..> CartRepository
+OrderService ..> ProductRepository
+OrderService ..> OrderRepository
+OrderService ..> DeliveryService : IDeliveryService
+PaymentService ..> PaymentRepository
+PaymentService ..> OrderRepository
+DeliveryService ..> DeliveryRepository
+DeliveryService ..> OrderRepository
+
+' --- виходи ---
+PaymentService ..> pPay
+DeliveryService ..> pNp
+ProductRepository ..> pSql
+CustomerRepository ..> pSql
+CartRepository ..> pSql
+OrderRepository ..> pSql
+PaymentRepository ..> pSql
+DeliveryRepository ..> pSql
+@enduml

@@ -3,6 +3,7 @@
 2. Описати вимоги до системи у форматі EARS, user stories з Gherkin сценаріями, зробити use case діаграму та матрицю трасування, узгоджені з моделлю даних
 3. показати на sequence діаграмі, як саме відбувається оформлення замовлення (UC-03): хто кого викликає, в якому порядку і що відбувається, якщо товару не вистачає
 4. описати процес оформлення замовлення (UC-03) Activity діаграмою: кроки, ролі, розгалуження, паралельні дії та повідомлення Новій Пошті
+5. описати архітектуру магазину діаграмою компонентів: компоненти, інтерфейси, залежності, межу системи та зовнішні інтеграції
 
 ## Актори
 
@@ -179,7 +180,7 @@ IF Nova Poshta API повертає помилку або не відповід�
 
 **Ролі (swimlanes):**
 * Клієнт — актор Customer
-* Система (магазин) — WebUI, OrderService, DeliveryService та репозиторії з діаграм послідовності
+* Система (магазин) — WebUI, Backend API, OrderService, DeliveryService та репозиторії з діаграм послідовності
 * Nova Poshta API — зовнішня система
 
 **Кроки:**
@@ -205,6 +206,56 @@ IF Nova Poshta API повертає помилку або не відповід�
 | US-01, сценарій 2: недостатньо товару | товару достатньо [ні] → «Недостатня кількість товару» → кінець |
 | US-02, сценарій 1: вибір відділення | [Нова Пошта] → запит → [так] → «Обрати відділення» → далі як US-01/1 |
 | US-02, сценарій 2: служба недоступна | [Нова Пошта] → запит → [ні] → «тимчасово недоступний, повторити спробу?» → [так] новий запит / [ні] назад до вибору доставки |
+
+## Архітектура: компоненти та інтерфейси (Завдання 5)
+Діаграми — оглядова `Diagrams/component-overview.puml` (рендер — `Diagrams/component-overview-render.png`) і зум у Backend `Diagrams/component-backend.puml` (рендер — `Diagrams/component-backend-render.png`).
+
+**Межа системи:** «Онлайн-магазин техніки» - усе всередині прямокутника. Зовні лишаються Payment API, Nova Poshta API і хмарне сховище, вони взаємодіють із системою лише через інтерфейси
+
+**Модулі:**
+* UI - `WebUI`: інтерфейс клієнта, гостя й менеджера
+* Backend — містить Backend API, сервіси та Data Access; на оглядовій діаграмі показаний одним компонентом
+* API - `Backend API`: приймає запити від UI, перевіряє авторизацію (Req-11), приймає результат оплати від Payment API (`IPaymentCallback`)
+* Сервіси - `CatalogService`, `AuthService`, `CartService`, `OrderService`, `PaymentService`, `DeliveryService`; кожен надає інтерфейс (`ICatalogService`, `IAuthService`, `ICartService`, `IOrderService`, `IPaymentService`, `IDeliveryService`)
+* Data Access - по одному репозиторію на групу сутностей: `CustomerRepository`, `ProductRepository`, `CartRepository`, `OrderRepository`, `PaymentRepository`, `DeliveryRepository`, `ProductRepository` обслуговує весь каталог - PRODUCT, CATEGORY, BRAND
+* БД - `База даних` (інтерфейс `SQL`), щоденно копіюється в хмарне сховище (NFR-01)
+
+**Зовнішні інтеграції:**
+* Payment API - приймає платіж (`IPaymentGateway`) і повертає результат (`IPaymentCallback`)
+* Nova Poshta API - відділення та реєстрація ТТН (`INovaPoshta`)
+* Хмарне сховище - резервні копії (`ICloudStorage`)
+
+**Переходи статусів замовлення:** статус змінюється лише через `OrderRepository.updateStatus`, і кожен перехід має одного власника:
+* нове → скасоване — `OrderService` (Req-03)
+* нове → сплачене — `PaymentService`, після `paymentResult` від Payment API (Req-02)
+* сплачене → відправлене — `DeliveryService`, після реєстрації ТТН (Req-15)
+
+Переходи не проведено через `IOrderService`, бо `OrderService` уже залежить від `DeliveryService` (`saveDelivery`), і це утворило б цикл залежностей
+
+**Операції інтерфейсів** (у дужках — джерело):
+
+Межі Backend:
+* `IApi` (порт HTTP) — запити WebUI; кожен передається операції сервісу нижче, напр. `getBranches(city)`, `createOrder(customerId, deliveryData)` (sequence)
+* `IPaymentCallback` (порт callback in): `paymentResult(orderId, transactionId, status)` (UC-06, Req-02)
+* `IPaymentGateway`: `createPayment(orderId, totalAmount)` → `transactionId` (UC-06, Req-02)
+* `INovaPoshta`: `getBranches(city)` (sequence; Req-05, Req-16), `createTtn(orderId, city, branchId)` → `ttn` (Req-15)
+* `ICloudStorage`: `uploadBackup(backupFile)` (NFR-01)
+
+Сервіси:
+* `ICatalogService`: `getProducts(categoryId, brandId)` (UC-01, UC-02), `suggest(query)` (Req-12), `search(query)` (Req-13)
+* `IAuthService`: `register(fullName, email, phone, password)` (Req-07, Req-08), `login(email, password)` (Req-09, Req-10), `checkAuth(sessionId)` (Req-11)
+* `ICartService`: `addToCart(customerId, productId)` (Req-14)
+* `IOrderService`: `createOrder(customerId, deliveryData)` (sequence), `cancelOrder(orderId)` (Req-03), `getOrders(customerId)` (UC-08)
+* `IPaymentService`: `pay(orderId)` (UC-06, Req-02), `handlePaymentResult(orderId, transactionId, status)` (Req-02)
+* `IDeliveryService`: `getBranches(city)`, `saveDelivery(orderId, city, branchId)` (sequence), `registerTtn(orderId)` (Req-15)
+
+Репозиторії (сервіси залежать від них напряму, без окремих інтерфейсів):
+* `ProductRepository`: `getProductForUpdate(productId)`, `decreaseStock(productId, quantity)` (sequence), `increaseStock(productId, quantity)` (Req-03), `findByName(query)` (Req-12, Req-13)
+* `CartRepository`: `getCartItems(customerId)`, `clearCart(customerId)` (sequence), `addItem(customerId, productId)` (Req-14)
+* `OrderRepository`: `saveOrder(customerId, items, totalAmount, deliveryMethod, status)` (sequence), `updateStatus(orderId, status)` (Req-02, Req-03, Req-15), `getByCustomer(customerId)` (UC-08)
+* `CustomerRepository`: `save(customer)` (Req-07), `findByEmail(email)` (Req-08, Req-09)
+* `PaymentRepository`: `save(payment)` (UC-06)
+* `DeliveryRepository`: `save(delivery)` (sequence `saveDelivery`), `setTtn(orderId, ttn)` (Req-15)
 
 ## Сутності та їхні атрибути 
 * **Customer (Покупець):**
@@ -294,3 +345,8 @@ IF Nova Poshta API повертає помилку або не відповід�
 * Кожен Gherkin сценарій UC-03 (US-01, US-02) має свій шлях на activity діаграмі
 * Activity діаграма не має недосяжних кроків і дір у переходах, умови розгалужень вичерпні, кожен fork закривається join
 * Повідомлення процесу відповідають повідомленням діаграм послідовності
+* Кожен компонент трасується до сутності ER моделі, вимоги або UC, а якщо він є на sequence чи activity діаграмі - до відповідного учасника чи доріжки
+* Кожен required інтерфейс має компонент або зовнішню систему, що його надає (provided)
+* Кожна залежність між компонентами відповідає виклику на sequence діаграмі, вимозі, UC або сутності ER моделі
+* Зовнішні системи (Payment API, Nova Poshta API, хмарне сховище) розташовані поза межею системи й взаємодіють з нею лише через інтерфейси
+* Учасники sequence діаграм відповідають компонентам архітектури, а UI звертається до сервісів через Backend API
